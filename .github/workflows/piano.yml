@@ -1,0 +1,40 @@
+# Arma Kinnor Piano (Salamander Grand Piano V3) y lo publica como Release "piano-1".
+name: Kinnor Piano
+
+on:
+  push:
+    branches: [main]
+    paths: ['tools/build_piano.py', '.github/workflows/piano.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar Salamander Grand Piano V3 (versión fija)
+        run: |
+          mkdir -p src/salamander && cd src/salamander
+          git init -q && git remote add origin https://github.com/sfzinstruments/SalamanderGrandPiano
+          git fetch -q --depth 1 origin 3382bf9496bba2486f5ab0de55a264d1dfc38404 && git checkout -q FETCH_HEAD
+          ls Samples | wc -l
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Armar
+        run: |
+          pip install -q numpy scipy soundfile
+          mkdir -p out
+          python tools/build_piano.py src/salamander out/kinnor-piano.sf2
+          cd out && printf '{"version":1,"size":%s}\n' "$(stat -c %s kinnor-piano.sf2)" > piano-1.json && cat piano-1.json
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view piano-1 > /dev/null 2>&1 || gh release create piano-1 --title "Kinnor Piano" \
+            --notes "Piano de cola (Salamander Grand Piano V3, Yamaha C5, CC BY 3.0) en 8 capas de intensidad, estéreo, para Kinnor Studio."
+          gh release upload piano-1 out/kinnor-piano.sf2 out/piano-1.json --clobber
