@@ -4,7 +4,7 @@ name: Kinnor Orquesta 2
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'base/**', '.github/workflows/orquesta.yml']
+    paths: ['tools/build_orquesta2.py', 'base/kinnor-orquesta-1.sf2', '.github/workflows/orquesta.yml']
   workflow_dispatch:
 
 permissions:
