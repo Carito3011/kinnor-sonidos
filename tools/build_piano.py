@@ -8,8 +8,9 @@ Lo que lo hace sonar real (y no "de juguete"):
   - estéreo, 44,1 kHz, la nota completa con su caída natural (hasta 18 s en los graves)
   - el volumen de cada capa respeta la grabación (no se iguala), así la dinámica es la del piano
 
-Banco 220, programa 0 ("Piano de Cola"): el mismo número que el piano de Kinnor GM, así la app lo cambia solo.
-Uso: python3 tools/build_piano.py SALAMANDER salida.sf2
+Sale como "Kinnor GM con piano real": el mismo Kinnor GM de la app (mismos sonidos, mismas posiciones) con el
+piano de cola (banco 220, programa 0) cambiado por este. Así la app solo cambia de archivo y todo lo demás sigue igual.
+Uso: python3 tools/build_piano.py SALAMANDER kinnor-gm.sf2 salida.sf2
 """
 import math
 import os
@@ -22,7 +23,7 @@ from scipy.signal import resample_poly
 sys.path.insert(0, os.path.dirname(__file__))
 from sf2 import SF2, GEN as G, rng, u16  # noqa: E402
 
-SRC, DST = sys.argv[1:3]
+SRC, GM, DST = sys.argv[1:4]
 RATE = 44100
 NOTES = ['A0'] + [f'{n}{o}' for o in range(1, 8) for n in ('C', 'D#', 'F#', 'A')] + ['C8']
 if os.environ.get('KINNOR_PRUEBA'):
@@ -71,7 +72,7 @@ def pcm(ch):
     return (np.clip(ch, -1, 1) * 32767).astype('<i2').tobytes()
 
 
-sf = SF2.empty('Kinnor Piano', 'Salamander Grand Piano V3 (Yamaha C5), Alexander Holm, CC BY 3.0. Armado por Kinnor.')
+sf = SF2(GM)
 roots = [midi(n) for n in NOTES]
 zones = []
 total = 0
@@ -99,7 +100,21 @@ for i, (name, root) in enumerate(zip(NOTES, roots)):
                           (G['velRange'], rng(v0, v1)), (G['pan'], u16(pan)),
                           (G['releaseVolEnv'], tc(0.38)), (G['sampleID'], sid)])
     print(f'{name:4s} {root:3d}  {seconds:4.1f} s  {total // 1_000_000} MB')
-inst = sf.add_instrument('Piano de Cola', zones)
-sf.add_preset('Piano de Cola', 220, 0, [[(G['instrument'], inst)]])
+inst = sf.add_instrument('Piano de Cola V3', zones)
+# El preset 220:0 de Kinnor GM ahora usa el piano nuevo (las posiciones de todos los sonidos quedan iguales)
+idx = sf.find_preset(220, 0)
+assert idx is not None, 'Kinnor GM sin piano de cola (220:0)'
+pbag, pgen = sf.rec['pbag'], sf.rec['pgen']
+b0 = sf.rec['phdr'][idx][3]
+b1 = sf.rec['phdr'][idx + 1][3] if idx + 1 < len(sf.rec['phdr']) else len(pbag)
+changed = 0
+for b in range(b0, b1):
+    g0 = pbag[b][0]
+    g1 = pbag[b + 1][0] if b + 1 < len(pbag) else len(pgen)
+    for g in range(g0, g1):
+        if pgen[g][0] == G['instrument']:
+            pgen[g] = (G['instrument'], inst)
+            changed += 1
+assert changed, 'No se pudo cambiar el piano'
 sf.save(DST)
 print('Kinnor Piano: %d MB' % (os.path.getsize(DST) // 1_000_000))

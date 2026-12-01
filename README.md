@@ -28,5 +28,5 @@ Licencias: `base/GeneralUser-GS-LICENSE.txt` y `base/Kinnor-Real-LICENSE.txt`.
 
 ## Kinnor Piano (`piano-1`)
 
-`kinnor-piano.sf2` — piano de cola Yamaha C5 en 8 capas de intensidad, estéreo, con la caída natural de cada nota.
+`kinnor-gm-piano.sf2` — Kinnor GM con el piano de cola cambiado por un Yamaha C5 en 8 capas de intensidad, estéreo, con la caída natural de cada nota.
 Fuente: **Salamander Grand Piano V3** — Alexander Holm — CC BY 3.0 — https://github.com/sfzinstruments/SalamanderGrandPiano
